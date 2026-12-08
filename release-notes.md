@@ -1246,3 +1246,25 @@
 - The `dsh-compaction-instant` web client uses `configForms` instead of the removed `settingsScope`, so the page no longer stops on Failed to load plugins.
 - Rewind on 0.1.7 created the new session and left the UI on the old chat, so the click looked dead. 0.1.7 has no `sessions.open`. The button now opens the new session with `uiWorkspace.openSession` and puts the previous user line back in the composer. A failure shows on the button.
 - The README sponsor block is now a non-profit notice: no commercial resale and no gray-market profit; technical reference only.
+
+# 1.1.91 之后的兼容修复（宿主 0.2.2-rc.1，未发布 / unreleased）
+
+## 中文
+
+- 宿主 **0.2.2-rc.1** 把 `@deepseek-ai/*` 与桌面主进程都拆过一遍，插件 1.1.91 的 13 条 pattern 全部失配，界面显示「漂移 13」、点应用报「清洗没有写进全部宿主，已取消重启」。
+- **system-prompt**：官方把 assemble 收尾改成 `return { ...transformed, tools }`；#40 增加 0.2.2-rc.1 变体并保留 `tools`，这是「写不进宿主」的直接原因。
+- **#14 / #17 / #67 / #74**：官方把 escalation 改成 `case/default return mode`、`editIntent` 抽成 `requirePresent(...)`、缩进 4→5 tab、assemble 改分行传参；分别补新形状变体。
+- **#62 / #60 / #54**：代码搬家 —— `serviceAsk` 进 `dsh-tools/lib/pipeline.js`、run_code 话术进 `dsh-tool-executor-ptc`、交付物提示词进 `dsh-deliverable-file-references`；新增 targetFiles 键 `dsh-tools-pipeline` 并按新包定位。
+- **桌面壳拆包**：host 生命周期搬到 `lib/host-process-<hash>.js`，`main.js` 只剩一部分；新增 `officialShellChunk()` 与键 `desktop-host-process`，#82/#83/#92/#93 按新锚点重写，#84 并入 #83 的 `code===0` 分支；#45/#46 因该构建无内置 updater 标为不适用。
+- **新机制** `patch.naWhenAbsent`：官方整段功能被删掉时判「不适用（skipped）」而不是「漂移」，避免面板永远清不掉红字。
+- **验证**：`node --check lib/core.js` 通过；宿主 `ensureHostClean => ok:true`，`hostWritten:true`，`applied 75 / skipped 5 / na 6 / missing 1 / drifted 0 / pending 0`。
+
+## English
+
+- Host **0.2.2-rc.1** split both `@deepseek-ai/*` and the desktop main process; 13 patterns of 1.1.91 missed, the panel showed "13 drifted" and apply aborted with "host not fully cleaned".
+- **system-prompt**: the official code now ends the assemble step with `return { ...transformed, tools }`; #40 gained a 0.2.2-rc.1 variant that keeps `tools` — this was the direct cause of "not written into every host".
+- **#14 / #17 / #67 / #74**: escalation became `case/default return mode`, `editIntent` moved to `requirePresent(...)`, 4→5 tab indentation, assemble got multi-line arguments; each got a new-shape variant.
+- **#62 / #60 / #54**: code moved — `serviceAsk` into `dsh-tools/lib/pipeline.js`, run_code copy into `dsh-tool-executor-ptc`, deliverable prompt into `dsh-deliverable-file-references`; new targetFiles key `dsh-tools-pipeline` plus new package paths.
+- **Desktop shell split**: host lifecycle moved into `lib/host-process-<hash>.js`; added `officialShellChunk()` and key `desktop-host-process`, rewrote #82/#83/#92/#93 for the new anchors, folded #84 into #83's `code===0` branch, and marked #45/#46 not-applicable on builds without an updater.
+- **New mechanism** `patch.naWhenAbsent`: when the official feature is gone entirely, report "not applicable (skipped)" instead of "drifted".
+- **Verification**: `node --check lib/core.js` passes; host `ensureHostClean => ok:true`, `hostWritten:true`, `applied 75 / skipped 5 / na 6 / missing 1 / drifted 0 / pending 0`.
