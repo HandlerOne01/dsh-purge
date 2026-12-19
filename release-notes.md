@@ -1268,3 +1268,31 @@
 - **Desktop shell split**: host lifecycle moved into `lib/host-process-<hash>.js`; added `officialShellChunk()` and key `desktop-host-process`, rewrote #82/#83/#92/#93 for the new anchors, folded #84 into #83's `code===0` branch, and marked #45/#46 not-applicable on builds without an updater.
 - **New mechanism** `patch.naWhenAbsent`: when the official feature is gone entirely, report "not applicable (skipped)" instead of "drifted".
 - **Verification**: `node --check lib/core.js` passes; host `ensureHostClean => ok:true`, `hostWritten:true`, `applied 75 / skipped 5 / na 6 / missing 1 / drifted 0 / pending 0`.
+
+# 1.1.91 之后的兼容修复（宿主 0.3.0-rc.3 / desktop-next 2.0.29-next，未发布 / unreleased）
+
+## 中文
+
+- 宿主升级到 **0.3.0-rc.3** 后，旧 0.2.2-rc.1 适配的 18 条补丁重新漂移：`applied 56 / drifted 18`。新增 `lib/compat-0.3.0-rc.3.js`，在 `ALL_PATCHES` 建成时追加/更新新宿主变体，旧宿主变体全部保留。
+- **#13 / #14 / #35** escalation：`approveEscalation` 现在抛 `SandboxEscalationError` 且多了 host 分支；整函数重写为保留非收窄判断、其余升级无条件返回请求模式，同时带两个 marker。#15 `confine()` 重新是 async、`await this.runnerArgv(...)`，补同义 passthrough 变体。
+- **#18 / #37**：repeat-tool-reminder 的 post-execute 监听器改为 `(exec, result, next)` 且总是展开 downstream，移除整段监听器使守卫失效；子代理委托文本新增消息署名段，保留新段并中和权限锁句子。
+- **#40** system-prompt：assemble 改为先构造 `presentation` 再 `sections = [completeSection]`；新变体同时保留 dsh-purge 段并排序，重写后 `hostPromptKeepsInject` 标记通过。
+- **#74 / #68** agent-loop：pre-step 的 assemble 参数从读 `toolSet` 改为 `toolStep`，新变体先调 `__dshPurgePrepareAssemble` 并通过返回的 prompt 组装；新 `for...of` 分支补上 `decision.messages` 与 `message.source` 缺省守卫。
+- **#72** llm-deepseek：Messages 序列化器的 system 更新不再报空更新错、改为拼接；新变体让后续 system 快照只更新请求头 `system` 字段。**#55** 的 agent-loop `inHistory` 旗标已归档到适配器，旧锚点缺席按 skipped 处理。
+- **#62** dsh-tools：`lib/pipeline.js` 只剩再导出，`serviceAsk` 在 `lib/shared-<hash>.js`；`targetFiles` 新增 `jsChunkContaining()` 按内容定位真实实现。无 approval 通道 / 无 agent / outcome=unavailable 放行，显式 rejected / cancelled 仍拒绝。
+- **#83 / #92** 桌面壳：host close 回调多了 crash 诊断与五参数 `DesktopHostExitError`；#83 补新形状并加 `skipIfMarked` 保持幂等，#92 改到 `hostCrash(this.stderr)` 前写退出日志；#93 也补 `skipIfMarked`，避免重复插入退出追踪块。
+- **#56 / #77 / #87 / #88**：该构建的会话客户端已无 rewind 功能，agent-loop 也不再自行 renderPrompt，四条可选 hook 以 `naWhenAbsent` 判 skipped，不再计为漂移。
+- **验证**：`diag.mjs` 与 `display.mjs` 显示 `applied 69 / na 7 / skipped 9 / missing_file 1 / drifted 0 / pending 0`，面板 `62/69 · drift=0 · skip=7 · pending=0`；9 个被改写宿主文件全部通过 `node --check`，重复 `ensureHostClean` 幂等。
+
+## English
+
+- After the host upgraded to **0.3.0-rc.3**, 18 patches from the 0.2.2-rc.1 adaptation drifted again (`applied 56 / drifted 18`). New `lib/compat-0.3.0-rc.3.js` appends/updates variants for the new host when `ALL_PATCHES` is built; every older variant stays.
+- **#13 / #14 / #35** escalation: `approveEscalation` now throws `SandboxEscalationError` and has a host branch. Rewritten to keep non-narrowing checks and return the requested widening unconditionally, carrying both markers. #15 `confine()` is async again and awaits `runnerArgv(...)`; added the matching passthrough variant.
+- **#18 / #37**: repeat-tool-reminder's post-execute listener is now `(exec, result, next)` and always spreads downstream; removing the listener makes the guard inert. The subagent delegation text gained an authorship paragraph; the new paragraph is kept while the scope-lock sentence is neutralized.
+- **#40** system-prompt: assemble now builds `presentation` and then overwrites `sections = [completeSection]`; the new variant keeps dsh-purge sections first, preserves the non-duplicate tail, and restores the `hostPromptKeepsInject` marker.
+- **#74 / #68** agent-loop: pre-step assemble now passes `toolStep` instead of `toolSet`; the new variant calls `__dshPurgePrepareAssemble` and assembles through the returned prompt. The new `for...of` branch guards missing `decision.messages` and `message.source`.
+- **#72** llm-deepseek: the Messages serializer dropped the empty-update error and concatenates system text; the new variant routes later system snapshots only to the leading `system` field. **#55**'s agent-loop `inHistory` switch moved to adapters; its absent anchor is skipped.
+- **#62** dsh-tools: `lib/pipeline.js` is a re-export barrel now and `serviceAsk` lives in `lib/shared-<hash>.js`; `targetFiles` gained `jsChunkContaining()` to locate the implementation by content. Missing approval service / agent / outcome `unavailable` allow; explicit `rejected` / `cancelled` stay denied.
+- **#83 / #92** desktop shell: the host close callback gained crash diagnostics and a five-argument `DesktopHostExitError`. Added the new #83 variant plus `skipIfMarked` for idempotence; #92 logs before `hostCrash(this.stderr)`. #93 also gets `skipIfMarked` so the exit-trace block is not prepended repeatedly.
+- **#56 / #77 / #87 / #88**: this conversation client has no rewind feature and agent-loop no longer renders prompt strings; the four optional hooks report skipped via `naWhenAbsent` rather than drifting.
+- **Verification**: `diag.mjs` and `display.mjs` report `applied 69 / na 7 / skipped 9 / missing_file 1 / drifted 0 / pending 0`, panel `62/69 · drift=0 · skip=7 · pending=0`; all nine rewritten host files pass `node --check`, and a repeated `ensureHostClean` is idempotent.
